@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Spin Wheel Draw Names</title>
+<style>
+body{font-family:Arial,sans-serif;background:#f4f6f8;margin:0;padding:20px;display:flex;justify-content:center}
+.container{max-width:900px;width:100%;display:grid;grid-template-columns:320px 1fr;gap:24px}
+.panel,.wheelbox{background:#fff;padding:20px;border-radius:18px;box-shadow:0 8px 24px rgba(0,0,0,.08)}
+input,button,select{width:100%;padding:10px;margin-top:10px;border-radius:10px;border:1px solid #ccc}
+button{cursor:pointer;border:none;background:#2563eb;color:#fff;font-weight:700}
+button:hover{opacity:.95}.danger{background:#dc2626}.secondary{background:#64748b}
+ul{padding-left:18px;max-height:220px;overflow:auto}
+canvas{max-width:100%}.pointer{width:0;height:0;border-left:18px solid transparent;border-right:18px solid transparent;border-top:30px solid #ef4444;margin:0 auto 10px}
+#winner{font-size:24px;font-weight:700;text-align:center;margin-top:14px}
+@media(max-width:800px){.container{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="container">
+<div class="panel">
+<h2>Manage Names</h2>
+<input id="nameInput" placeholder="Enter name">
+<button onclick="addName()">Add Name</button>
+<button class="secondary" onclick="removeSelected()">Remove Selected</button>
+<button class="danger" onclick="clearAll()">Clear All</button>
+<select id="nameList" size="10" multiple></select>
+<p>Tip: Hold Ctrl/Cmd to select multiple names.</p>
+</div>
+<div class="wheelbox">
+<div class="pointer"></div>
+<canvas id="wheel" width="500" height="500"></canvas>
+<button onclick="spinWheel()">SPIN</button>
+<div id="winner"></div>
+</div>
+</div>
+<script>
+const canvas=document.getElementById('wheel');const ctx=canvas.getContext('2d');
+let names=['Alice','Bob','Charlie','David'];let rotation=0;let spinning=false;
+function randomColor(i){const colors=['#ef4444','#22c55e','#3b82f6','#f59e0b','#8b5cf6','#14b8a6','#ec4899','#84cc16'];return colors[i%colors.length];}
+function refreshList(){const list=document.getElementById('nameList');list.innerHTML='';names.forEach(n=>{const o=document.createElement('option');o.text=n;list.add(o);});drawWheel();}
+function addName(){const input=document.getElementById('nameInput');const v=input.value.trim();if(v){names.push(v);input.value='';refreshList();}}
+function removeSelected(){const list=document.getElementById('nameList');const selected=[...list.selectedOptions].map(o=>o.value);names=names.filter(n=>!selected.includes(n));refreshList();}
+function clearAll(){names=[];refreshList();document.getElementById('winner').textContent='';}
+function drawWheel(){ctx.clearRect(0,0,500,500);if(!names.length)return;const cx=250,cy=250,r=220;const arc=(Math.PI*2)/names.length;for(let i=0;i<names.length;i++){ctx.beginPath();ctx.moveTo(cx,cy);ctx.fillStyle=randomColor(i);ctx.arc(cx,cy,r,rotation+i*arc,rotation+(i+1)*arc);ctx.fill();ctx.save();ctx.translate(cx,cy);ctx.rotate(rotation+i*arc+arc/2);ctx.textAlign='right';ctx.fillStyle='#fff';ctx.font='18px Arial';ctx.fillText(names[i],r-20,6);ctx.restore();}ctx.beginPath();ctx.arc(cx,cy,40,0,Math.PI*2);ctx.fillStyle='#fff';ctx.fill();}
+function spinWheel(){if(spinning||names.length<2)return;spinning=true;document.getElementById('winner').textContent='';const extra=Math.PI*2*(5+Math.random()*5);const target=rotation+extra;const start=performance.now();const duration=5000;function anim(t){let p=Math.min((t-start)/duration,1);let ease=1-Math.pow(1-p,3);rotation=rotation+(target-rotation)*ease;drawWheel();if(p<1){requestAnimationFrame(anim);}else{rotation=target%(Math.PI*2);drawWheel();pickWinner();spinning=false;}}requestAnimationFrame(anim);} 
+function pickWinner(){const arc=(Math.PI*2)/names.length;const pointer=(Math.PI*1.5-rotation+Math.PI*2)%(Math.PI*2);const index=Math.floor(pointer/arc)%names.length;document.getElementById('winner').textContent='Winner: '+names[index];}
+refreshList();
+</script>
+</body>
+</html>
